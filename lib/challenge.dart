@@ -37,7 +37,6 @@ class ChallengeLog {
 
   ChallengeProgress progress({required DateTime on}) {
     final today = DateTime(on.year, on.month, on.day);
-    final totalCount = _attendances.length;
     final categoryProgress = {
       for (final entry in categoryTargets.entries)
         entry.key: CategoryProgress(
@@ -47,6 +46,10 @@ class ChallengeLog {
           target: entry.value,
         ),
     };
+    final totalCount = categoryProgress.values.fold<int>(
+      0,
+      (total, progress) => total + progress.count.clamp(0, progress.target),
+    );
 
     return ChallengeProgress(
       totalCount: totalCount,

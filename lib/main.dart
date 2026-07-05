@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:forty_in_sixty/challenge.dart';
 import 'package:forty_in_sixty/storage.dart';
 
@@ -22,15 +25,47 @@ class FortyInSixtyApp extends StatelessWidget {
       title: '40 in 60',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xff256f78),
-          brightness: Brightness.light,
+        colorScheme:
+            ColorScheme.fromSeed(
+              seedColor: _AppColors.deepPurple,
+              brightness: Brightness.light,
+            ).copyWith(
+              primary: _AppColors.deepPurple,
+              onPrimary: _AppColors.warmWhite,
+              secondary: _AppColors.magenta,
+              onSecondary: _AppColors.warmWhite,
+              tertiary: _AppColors.hotRed,
+              onTertiary: _AppColors.warmWhite,
+              surface: _AppColors.warmWhite,
+              onSurface: _AppColors.black,
+              surfaceContainerHighest: _AppColors.softPink,
+              outline: _AppColors.mutedPurple,
+            ),
+        scaffoldBackgroundColor: _AppColors.warmWhite,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: _AppColors.deepPurple,
+          foregroundColor: _AppColors.warmWhite,
+          centerTitle: true,
         ),
         useMaterial3: true,
       ),
       home: ChallengeHome(today: today, repository: repository),
     );
   }
+}
+
+class _AppColors {
+  const _AppColors._();
+
+  static const black = Color(0xff050005);
+  static const deepPurple = Color(0xff2c0048);
+  static const purple = Color(0xff5f006f);
+  static const magenta = Color(0xffb00078);
+  static const raspberry = Color(0xffd40045);
+  static const hotRed = Color(0xffff170f);
+  static const warmWhite = Color(0xfffff8fb);
+  static const softPink = Color(0xffffeaf3);
+  static const mutedPurple = Color(0xff75526f);
 }
 
 class ChallengeHome extends StatefulWidget {
@@ -50,6 +85,7 @@ class ChallengeHome extends StatefulWidget {
 class _ChallengeHomeState extends State<ChallengeHome> {
   ChallengeTracker? _tracker;
   late DateTime _selectedDate;
+  bool _historyExpanded = false;
 
   @override
   void initState() {
@@ -86,6 +122,7 @@ class _ChallengeHomeState extends State<ChallengeHome> {
     if (!mounted) {
       return;
     }
+    HapticFeedback.lightImpact();
     setState(() {});
   }
 
@@ -155,7 +192,11 @@ class _ChallengeHomeState extends State<ChallengeHome> {
 
     final progress = tracker.progress(on: widget.today);
     final sortedAttendances = tracker.attendances.toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+      ..sort(_compareAttendanceHistory);
+    final visibleAttendances = _historyExpanded
+        ? sortedAttendances
+        : sortedAttendances.take(3).toList();
+    final hasExpandableHistory = sortedAttendances.length > 3;
 
     return Scaffold(
       appBar: AppBar(title: const Text('40 in 60')),
@@ -185,17 +226,47 @@ class _ChallengeHomeState extends State<ChallengeHome> {
             const SizedBox(height: 12),
             _LogButtons(onLog: _logAttendance),
             const SizedBox(height: 28),
-            Text('History', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'History',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             if (sortedAttendances.isEmpty)
               const Text('No class attendance logged yet.')
             else
-              for (final attendance in sortedAttendances)
+              for (final attendance in visibleAttendances)
                 _AttendanceRow(
                   attendance: attendance,
                   onEdit: () => _editAttendance(attendance),
                   onDelete: () => _deleteAttendance(attendance),
                 ),
+            if (hasExpandableHistory) ...[
+              const SizedBox(height: 0),
+              Align(
+                alignment: Alignment.center,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _historyExpanded = !_historyExpanded;
+                    });
+                  },
+                  icon: AnimatedRotation(
+                    turns: _historyExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: const Icon(Icons.expand_more),
+                  ),
+                  label: Text(
+                    _historyExpanded ? 'Show less history' : 'Show all history',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
           ],
         ),
       ),
@@ -231,22 +302,34 @@ class _TotalProgress extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '${progress.totalCount} / ${progress.totalTarget}',
-          style: Theme.of(
-            context,
-          ).textTheme.displayMedium?.copyWith(fontWeight: FontWeight.w800),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          transitionBuilder: (child, animation) {
+            return FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(scale: animation, child: child),
+            );
+          },
+          child: Text(
+            '${progress.totalCount} / ${progress.totalTarget}',
+            key: ValueKey(progress.totalCount),
+            style: Theme.of(
+              context,
+            ).textTheme.displayMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
         ),
         const SizedBox(height: 6),
         Text(
           '$completeLabel - ${_paceText(progress.totalPace)}',
-          style: Theme.of(context).textTheme.titleMedium,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
-        LinearProgressIndicator(
+        _AnimatedProgressBar(
           value: (progress.totalCount / progress.totalTarget).clamp(0, 1),
-          minHeight: 10,
-          borderRadius: BorderRadius.circular(5),
+          minHeight: 15,
+          borderRadius: BorderRadius.circular(8),
         ),
       ],
     );
@@ -289,9 +372,16 @@ class _CategoryProgressRow extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                '${_categoryLabel(category)} ${progress.count} / ${progress.target}',
-                style: Theme.of(context).textTheme.bodyLarge,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+                child: Text(
+                  '${_categoryLabel(category)} ${progress.count} / ${progress.target}',
+                  key: ValueKey('${category.name}-${progress.count}'),
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
               ),
             ),
             Icon(
@@ -303,7 +393,7 @@ class _CategoryProgressRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        LinearProgressIndicator(
+        _AnimatedProgressBar(
           value: (progress.count / progress.target).clamp(0, 1),
           minHeight: 7,
           borderRadius: BorderRadius.circular(4),
@@ -313,28 +403,162 @@ class _CategoryProgressRow extends StatelessWidget {
   }
 }
 
-class _LogButtons extends StatelessWidget {
+class _AnimatedProgressBar extends StatefulWidget {
+  const _AnimatedProgressBar({
+    required this.value,
+    required this.minHeight,
+    required this.borderRadius,
+  });
+
+  final double value;
+  final double minHeight;
+  final BorderRadius borderRadius;
+
+  @override
+  State<_AnimatedProgressBar> createState() => _AnimatedProgressBarState();
+}
+
+class _AnimatedProgressBarState extends State<_AnimatedProgressBar> {
+  bool _isGrowing = false;
+  Timer? _pulseTimer;
+
+  @override
+  void didUpdateWidget(covariant _AnimatedProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value > oldWidget.value) {
+      _pulseTimer?.cancel();
+      setState(() {
+        _isGrowing = true;
+      });
+      _pulseTimer = Timer(const Duration(milliseconds: 420), () {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _isGrowing = false;
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: widget.value),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      builder: (context, animatedValue, _) {
+        return TweenAnimationBuilder<Color?>(
+          tween: ColorTween(
+            end: _isGrowing || widget.value >= 1
+                ? _AppColors.purple
+                : _AppColors.raspberry,
+          ),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          builder: (context, animatedColor, _) {
+            return LinearProgressIndicator(
+              value: animatedValue,
+              minHeight: widget.minHeight,
+              borderRadius: widget.borderRadius,
+              color: animatedColor ?? colorScheme.primary,
+              backgroundColor: _AppColors.deepPurple.withValues(alpha: 0.12),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _LogButtons extends StatefulWidget {
   const _LogButtons({required this.onLog});
 
-  final ValueChanged<ClassCategory> onLog;
+  final Future<void> Function(ClassCategory) onLog;
+
+  @override
+  State<_LogButtons> createState() => _LogButtonsState();
+}
+
+class _LogButtonsState extends State<_LogButtons> {
+  ClassCategory? _activeCategory;
+
+  Future<void> _handleTap(ClassCategory category) async {
+    setState(() {
+      _activeCategory = category;
+    });
+    await widget.onLog(category);
+    await Future<void>.delayed(const Duration(milliseconds: 240));
+    if (!mounted || _activeCategory != category) {
+      return;
+    }
+    setState(() {
+      _activeCategory = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final category in ClassCategory.values)
+        for (final category in ClassCategory.values) ...[
           Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(
-                right: category == ClassCategory.conditioning ? 0 : 8,
-              ),
-              child: FilledButton.icon(
-                onPressed: () => onLog(category),
-                icon: Icon(_categoryIcon(category)),
-                label: Text(_categoryLabel(category)),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: FilledButton(
+                onPressed: () => _handleTap(category),
+                style: ButtonStyle(
+                  padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.pressed) ||
+                        _activeCategory == category) {
+                      return _AppColors.raspberry;
+                    }
+                    return _AppColors.purple;
+                  }),
+                  foregroundColor: const WidgetStatePropertyAll(
+                    _AppColors.warmWhite,
+                  ),
+                  overlayColor: WidgetStatePropertyAll(
+                    _AppColors.raspberry.withValues(alpha: 0.22),
+                  ),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(_categoryIcon(category), size: 34),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _categoryLabel(category),
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+          if (category != ClassCategory.conditioning) const SizedBox(width: 8),
+        ],
       ],
     );
   }
@@ -353,11 +577,21 @@ class _AttendanceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(_categoryIcon(attendance.category)),
-      title: Text(_categoryLabel(attendance.category)),
-      subtitle: Text(_formatDate(attendance.date)),
+      dense: true,
+      minVerticalPadding: 2,
+      visualDensity: VisualDensity.compact,
+      leading: Icon(_categoryIcon(attendance.category), size: 20),
+      title: Text(
+        _categoryLabel(attendance.category),
+        style: textTheme.bodyMedium?.copyWith(fontSize: 15),
+      ),
+      subtitle: Text(
+        _formatDate(attendance.date),
+        style: textTheme.bodySmall?.copyWith(fontSize: 13),
+      ),
       trailing: Wrap(
         spacing: 4,
         children: [
@@ -476,6 +710,20 @@ IconData _categoryIcon(ClassCategory category) {
     ClassCategory.mobility => Icons.self_improvement,
     ClassCategory.conditioning => Icons.bolt,
   };
+}
+
+int _compareAttendanceHistory(Attendance a, Attendance b) {
+  final dateComparison = b.date.compareTo(a.date);
+  if (dateComparison != 0) {
+    return dateComparison;
+  }
+
+  final aId = int.tryParse(a.id);
+  final bId = int.tryParse(b.id);
+  if (aId != null && bId != null) {
+    return bId.compareTo(aId);
+  }
+  return b.id.compareTo(a.id);
 }
 
 String _paceText(PaceProgress pace) {

@@ -51,7 +51,7 @@ void main() {
 
       final progress = log.progress(on: DateTime(2026, 8, 27));
 
-      expect(progress.totalCount, 40);
+      expect(progress.totalCount, 36);
       expect(progress.categoryProgress[ClassCategory.strength]!.count, 28);
       expect(progress.categoryProgress[ClassCategory.strength]!.target, 24);
       expect(progress.categoryProgress[ClassCategory.mobility]!.count, 6);
@@ -61,6 +61,26 @@ void main() {
       expect(progress.isComplete, isFalse);
     },
   );
+
+  test('does not count category overage toward total progress', () {
+    final log = ChallengeLog([
+      ...List.generate(
+        9,
+        (_) => Attendance(
+          category: ClassCategory.mobility,
+          date: DateTime(2026, 7, 1),
+        ),
+      ),
+      Attendance(category: ClassCategory.strength, date: DateTime(2026, 7, 2)),
+    ]);
+
+    final progress = log.progress(on: DateTime(2026, 7, 2));
+
+    expect(progress.totalCount, 9);
+    expect(progress.categoryProgress[ClassCategory.mobility]!.count, 9);
+    expect(progress.categoryProgress[ClassCategory.mobility]!.target, 8);
+    expect(progress.categoryProgress[ClassCategory.strength]!.count, 1);
+  });
 
   test('allows forgotten in-period attendance after the challenge ends', () {
     final tracker = ChallengeTracker.empty();

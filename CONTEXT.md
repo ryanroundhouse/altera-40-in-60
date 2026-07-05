@@ -5,8 +5,12 @@ This context describes a personal fitness challenge tracker for recording comple
 ## Language
 
 **Class Attendance**:
-One completed fitness class that counts once toward the challenge total.
+One completed fitness class recorded in the tracker.
 _Avoid_: class, workout, session
+
+**Qualifying Attendance Count**:
+The number of **Class Attendances** that count toward the 40-attendance finish target after each **Class Category** is capped at its **Category Target**.
+_Avoid_: raw total, uncapped total
 
 **Class Category**:
 The single challenge category assigned to a **Class Attendance**.
@@ -65,11 +69,12 @@ _Avoid_: undo, adjustment
 - New **Class Attendances** may be created after the **Challenge Period** ends when their **Attendance Date** is within the **Challenge Period**
 - **Challenge Pace** is based on the 40-attendance finish target, not a five-per-week rhythm
 - The **Category Targets** are 24 **Strength**, 8 **Mobility**, and 8 **Conditioning** across the **Challenge Period**
+- **Qualifying Attendance Count** includes at most 24 **Strength**, 8 **Mobility**, and 8 **Conditioning** attendances
 - **Category Pace** measures each **Class Category** against its own **Category Target**
 - **Pace Status** is on track when actual attendance is less than one class away from expected pace
-- **Challenge Completion** requires at least 40 total **Class Attendances** and all **Category Targets**
+- **Challenge Completion** requires 40 **Qualifying Attendance Count** and all **Category Targets**
 - Extra attendance in one **Class Category** does not compensate for a shortage in another **Class Category**
-- Total **Class Attendance** may exceed 40 during the **Challenge Period**
+- Total **Class Attendance** may exceed 40 during the **Challenge Period**, but **Qualifying Attendance Count** cannot exceed 40
 
 ## Example dialogue
 
@@ -104,10 +109,13 @@ _Avoid_: undo, adjustment
 > **Domain expert:** "No, **Pace Status** is still on track until the gap reaches one full class."
 
 > **Dev:** "If there are 40 total attendances but only 6 mobility and 6 conditioning, is the challenge complete?"
-> **Domain expert:** "No, **Challenge Completion** requires every **Category Target** to be met."
+> **Domain expert:** "No, **Challenge Completion** requires 40 **Qualifying Attendance Count** and every **Category Target** to be met."
 
 > **Dev:** "Can the total go above 40 if category targets are still missing?"
-> **Domain expert:** "Yes, total **Class Attendance** may exceed 40 while pursuing the remaining **Category Targets**."
+> **Domain expert:** "Yes, total **Class Attendance** may exceed 40 while pursuing the remaining **Category Targets**, but the **Qualifying Attendance Count** shown toward 40 does not include category overage."
+
+> **Dev:** "If I log a ninth mobility attendance, does the challenge total increase?"
+> **Domain expert:** "No, it still appears in **Mobility**, but **Qualifying Attendance Count** only includes the first eight mobility attendances."
 
 > **Dev:** "Can I add a forgotten July class after August 27?"
 > **Domain expert:** "Yes, a new **Class Attendance** may be added after the **Challenge Period** if its **Attendance Date** is inside the period."

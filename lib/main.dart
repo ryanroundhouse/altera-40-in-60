@@ -320,6 +320,14 @@ class _TotalProgress extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
+          '${progress.daysRemaining} ${progress.daysRemaining == 1 ? 'day' : 'days'} left',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: Theme.of(context).colorScheme.outline,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
           '$completeLabel - ${_paceText(progress.totalPace)}',
           style: Theme.of(
             context,

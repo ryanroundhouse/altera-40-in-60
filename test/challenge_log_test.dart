@@ -22,6 +22,15 @@ void main() {
     expect(progress.totalPace.classDifference, 1);
   });
 
+  test('reports inclusive challenge days remaining at period boundaries', () {
+    final log = ChallengeLog([]);
+
+    expect(log.progress(on: DateTime(2026, 6, 28)).daysRemaining, 60);
+    expect(log.progress(on: DateTime(2026, 6, 29)).daysRemaining, 60);
+    expect(log.progress(on: DateTime(2026, 8, 27)).daysRemaining, 1);
+    expect(log.progress(on: DateTime(2026, 8, 28)).daysRemaining, 0);
+  });
+
   test(
     'requires total attendance and every category target for completion',
     () {

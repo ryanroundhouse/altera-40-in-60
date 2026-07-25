@@ -14,8 +14,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('0 / 40'), findsOneWidget);
+    expect(find.text('58 days left'), findsOneWidget);
     expect(find.text('Strength 0 / 24'), findsOneWidget);
 
+    await tester.drag(find.byType(Scrollable), const Offset(0, -100));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Strength'));
     await tester.pumpAndSettle();
 
@@ -23,6 +26,20 @@ void main() {
     expect(find.text('Strength 1 / 24'), findsOneWidget);
     expect(repository.saved.single.category, ClassCategory.strength);
     expect(repository.saved.single.date, DateTime(2026, 7, 1));
+  });
+
+  testWidgets('shows singular day remaining on the final challenge day', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      FortyInSixtyApp(
+        today: DateTime(2026, 8, 27),
+        repository: FakeAttendanceRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 day left'), findsOneWidget);
   });
 
   testWidgets('deletes attendance from history', (tester) async {

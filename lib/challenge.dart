@@ -54,9 +54,20 @@ class ChallengeLog {
     return ChallengeProgress(
       totalCount: totalCount,
       totalTarget: totalTarget,
+      daysRemaining: _daysRemaining(on: today),
       totalPace: _paceFor(actual: totalCount, target: totalTarget, on: today),
       categoryProgress: categoryProgress,
     );
+  }
+
+  int _daysRemaining({required DateTime on}) {
+    if (on.isBefore(startDate)) {
+      return 60;
+    }
+    if (on.isAfter(endDate)) {
+      return 0;
+    }
+    return endDate.difference(on).inDays + 1;
   }
 
   PaceProgress _paceFor({
@@ -172,12 +183,14 @@ class ChallengeProgress {
   const ChallengeProgress({
     required this.totalCount,
     required this.totalTarget,
+    required this.daysRemaining,
     required this.totalPace,
     required this.categoryProgress,
   });
 
   final int totalCount;
   final int totalTarget;
+  final int daysRemaining;
   final PaceProgress totalPace;
   final Map<ClassCategory, CategoryProgress> categoryProgress;
 
